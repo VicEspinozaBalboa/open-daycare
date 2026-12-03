@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 interface AddChildForm {
@@ -10,6 +10,8 @@ interface AddChildForm {
   allergies: string;
   medicalNotes: string;
 }
+
+type AddChildErrors = Partial<Record<keyof AddChildForm, string>>;
 
 interface AddChildModalProps {
   open: boolean;
@@ -21,7 +23,63 @@ const labelClassName =
   "block text-[12px] font-extrabold tracking-[0.7px] text-[#94887B] mb-2";
 
 const fieldClassName =
-  "w-full p-[13px_16px] rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white text-[15px] text-[#3F362E] placeholder:text-[#B6A99B] focus:outline-none";
+  "w-full p-[13px_16px] rounded-[14px] border-[1.5px] bg-white text-[15px] text-[#3F362E] placeholder:text-[#B6A99B] focus:outline-none";
+
+const errorClassName = "mt-1 text-[12.5px] font-bold text-[#D9583C]";
+
+function fieldBorderClass(invalid: boolean): string {
+  return invalid ? "border-[#D9583C]" : "border-[#EADFD0]";
+}
+
+function parseBirthDate(value: string): Date | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  if (!match) return null;
+
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function validate(form: AddChildForm): AddChildErrors {
+  const errors: AddChildErrors = {};
+
+  if (form.name.trim() === "") {
+    errors.name = "Ingresá el nombre completo.";
+  }
+
+  const birthDate = form.birthDate.trim();
+  if (birthDate === "") {
+    errors.birthDate = "Ingresá la fecha de nacimiento.";
+  } else {
+    const parsed = parseBirthDate(birthDate);
+    if (!parsed) {
+      errors.birthDate = "Ingresá una fecha válida (dd/mm/aaaa).";
+    } else {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (parsed > today) {
+        errors.birthDate = "La fecha no puede ser futura.";
+      }
+    }
+  }
+
+  if (form.room.trim() === "") {
+    errors.room = "Seleccioná una sala.";
+  }
+
+  return errors;
+}
 
 function ChevronIcon() {
   return (
@@ -53,16 +111,41 @@ export default function AddChildModal({
     allergies: "",
     medicalNotes: "",
   });
+  const [errors, setErrors] = useState<AddChildErrors>({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const birthDateRef = useRef<HTMLInputElement>(null);
+  const roomRef = useRef<HTMLSelectElement>(null);
 
   function updateField<K extends keyof AddChildForm>(
     field: K,
     value: AddChildForm[K],
   ) {
     setForm((current) => ({ ...current, [field]: value }));
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    const nextErrors = validate(form);
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      if (nextErrors.name) {
+        nameRef.current?.focus();
+      } else if (nextErrors.birthDate) {
+        birthDateRef.current?.focus();
+      } else if (nextErrors.room) {
+        roomRef.current?.focus();
+      }
+      return;
+    }
+
+    setErrors({});
     onClose();
   }
 
@@ -72,6 +155,7 @@ export default function AddChildModal({
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-[rgba(63,54,46,0.35)] p-[40px_24px]">
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="w-full max-w-[520px] overflow-hidden rounded-[24px] border border-[#ECE0D0] bg-[#FBF4EC] shadow-[0_20px_50px_-24px_rgba(63,54,46,0.35)]"
       >
         <div className="flex items-center justify-between border-b border-[#ECE0D0] p-[20px_26px]">
@@ -94,18 +178,28 @@ export default function AddChildModal({
         </div>
 
         <div className="p-[24px_26px]">
-          <label htmlFor="add-child-name" className={labelClassName}>
-            NOMBRE COMPLETO
-          </label>
-          <input
-            id="add-child-name"
-            name="name"
-            type="text"
-            placeholder="Ej. Martina López"
-            value={form.name}
-            onChange={(event) => updateField("name", event.target.value)}
-            className={`${fieldClassName} mb-[18px]`}
-          />
+          <div className="mb-[18px]">
+            <label htmlFor="add-child-name" className={labelClassName}>
+              NOMBRE COMPLETO
+            </label>
+            <input
+              ref={nameRef}
+              id="add-child-name"
+              name="name"
+              type="text"
+              placeholder="Ej. Martina López"
+              value={form.name}
+              onChange={(event) => updateField("name", event.target.value)}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? "add-child-name-error" : undefined}
+              className={`${fieldClassName} ${fieldBorderClass(Boolean(errors.name))}`}
+            />
+            {errors.name ? (
+              <p id="add-child-name-error" className={errorClassName}>
+                {errors.name}
+              </p>
+            ) : null}
+          </div>
 
           <div className="mb-[18px] flex gap-[14px]">
             <div className="flex-1">
@@ -113,6 +207,7 @@ export default function AddChildModal({
                 FECHA DE NACIMIENTO
               </label>
               <input
+                ref={birthDateRef}
                 id="add-child-birth-date"
                 name="birthDate"
                 type="text"
@@ -121,8 +216,17 @@ export default function AddChildModal({
                 onChange={(event) =>
                   updateField("birthDate", event.target.value)
                 }
-                className={fieldClassName}
+                aria-invalid={Boolean(errors.birthDate)}
+                aria-describedby={
+                  errors.birthDate ? "add-child-birth-date-error" : undefined
+                }
+                className={`${fieldClassName} ${fieldBorderClass(Boolean(errors.birthDate))}`}
               />
+              {errors.birthDate ? (
+                <p id="add-child-birth-date-error" className={errorClassName}>
+                  {errors.birthDate}
+                </p>
+              ) : null}
             </div>
             <div className="flex-1">
               <label htmlFor="add-child-room" className={labelClassName}>
@@ -130,11 +234,16 @@ export default function AddChildModal({
               </label>
               <div className="relative">
                 <select
+                  ref={roomRef}
                   id="add-child-room"
                   name="room"
                   value={form.room}
                   onChange={(event) => updateField("room", event.target.value)}
-                  className={`${fieldClassName} cursor-pointer appearance-none pr-10 font-bold`}
+                  aria-invalid={Boolean(errors.room)}
+                  aria-describedby={
+                    errors.room ? "add-child-room-error" : undefined
+                  }
+                  className={`${fieldClassName} ${fieldBorderClass(Boolean(errors.room))} cursor-pointer appearance-none pr-10 font-bold`}
                 >
                   {rooms.map((room) => (
                     <option key={room} value={room}>
@@ -144,35 +253,44 @@ export default function AddChildModal({
                 </select>
                 <ChevronIcon />
               </div>
+              {errors.room ? (
+                <p id="add-child-room-error" className={errorClassName}>
+                  {errors.room}
+                </p>
+              ) : null}
             </div>
           </div>
 
-          <label htmlFor="add-child-allergies" className={labelClassName}>
-            ALERGIAS (ETIQUETAS)
-          </label>
-          <input
-            id="add-child-allergies"
-            name="allergies"
-            type="text"
-            placeholder="Ej. Maní, Lactosa"
-            value={form.allergies}
-            onChange={(event) => updateField("allergies", event.target.value)}
-            className={`${fieldClassName} mb-[18px]`}
-          />
+          <div className="mb-[18px]">
+            <label htmlFor="add-child-allergies" className={labelClassName}>
+              ALERGIAS (ETIQUETAS)
+            </label>
+            <input
+              id="add-child-allergies"
+              name="allergies"
+              type="text"
+              placeholder="Ej. Maní, Lactosa"
+              value={form.allergies}
+              onChange={(event) => updateField("allergies", event.target.value)}
+              className={`${fieldClassName} ${fieldBorderClass(false)}`}
+            />
+          </div>
 
-          <label htmlFor="add-child-notes" className={labelClassName}>
-            NOTAS MÉDICAS
-          </label>
-          <textarea
-            id="add-child-notes"
-            name="medicalNotes"
-            placeholder="Indicaciones, medicación, contactos…"
-            value={form.medicalNotes}
-            onChange={(event) =>
-              updateField("medicalNotes", event.target.value)
-            }
-            className={`${fieldClassName} min-h-[90px] resize-y leading-[1.5]`}
-          />
+          <div>
+            <label htmlFor="add-child-notes" className={labelClassName}>
+              NOTAS MÉDICAS
+            </label>
+            <textarea
+              id="add-child-notes"
+              name="medicalNotes"
+              placeholder="Indicaciones, medicación, contactos…"
+              value={form.medicalNotes}
+              onChange={(event) =>
+                updateField("medicalNotes", event.target.value)
+              }
+              className={`${fieldClassName} ${fieldBorderClass(false)} min-h-[90px] resize-y leading-[1.5]`}
+            />
+          </div>
         </div>
       </form>
     </div>
