@@ -1,25 +1,11 @@
 import AppShell from "@/app/_components/AppShell";
 import ChildrenDirectory from "./_components/ChildrenDirectory";
+import AddChildButton from "./_components/AddChildButton";
 import { children } from "@/app/_data/children";
 
-function PlusIcon() {
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="#fff"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
-}
-
 export default function KidsPage() {
+  const rooms = Array.from(new Set(children.map((child) => child.room)));
+
   return (
     <AppShell active="kids">
       <div className="max-w-[880px] w-full mx-auto pt-[34px] px-10 pb-20">
@@ -32,13 +18,7 @@ export default function KidsPage() {
               Niños
             </h1>
           </div>
-          <a
-            href="#"
-            className="flex items-center gap-2 py-[11px] px-[18px] rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] text-white font-extrabold text-[14.5px] shadow-[0_8px_18px_-8px_rgba(238,129,100,0.7)]"
-          >
-            <PlusIcon />
-            Agregar niño
-          </a>
+          <AddChildButton rooms={rooms} />
         </div>
 
         <ChildrenDirectory items={children} />
