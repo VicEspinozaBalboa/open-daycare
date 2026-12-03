@@ -1,6 +1,6 @@
 # SPEC 04 — Modal "Agregar niño" en `/kids`
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02
 > **Fecha:** 2026-12-03
 > **Objetivo:** Implementar `agregar-nino.dc.html` como un modal de `/kids`, abierto por el botón "Agregar niño", con formulario validado y cierre sin persistencia.
@@ -72,25 +72,25 @@ type AddChildErrors = Partial<Record<keyof AddChildForm, string>>;
 
 ## Acceptance criteria
 
-- [ ] En `/kids`, el botón "Agregar niño" abre el modal sin cambiar la URL.
-- [ ] El modal muestra overlay oscurecido y tarjeta de máximo 520px con título "Agregar niño", "Cancelar" y "Guardar".
-- [ ] Se ven los cinco campos con las etiquetas y placeholders del mockup.
-- [ ] El select SALA muestra las salas existentes y arranca en "Soles".
-- [ ] "Cancelar" cierra el modal y deja los campos vacíos al reabrirlo.
-- [ ] Esc cierra el modal; clic en el overlay lo cierra; clic dentro de la tarjeta no lo cierra.
-- [ ] Guardar con nombre vacío muestra "Ingresá el nombre completo." y no cierra.
-- [ ] Guardar con fecha vacía muestra "Ingresá la fecha de nacimiento." y no cierra.
-- [ ] Guardar con `31/02/2024` o `2024-01-01` muestra "Ingresá una fecha válida (dd/mm/aaaa)." y no cierra.
-- [ ] Guardar con una fecha futura muestra "La fecha no puede ser futura." y no cierra.
-- [ ] Editar un campo con error limpia su mensaje.
-- [ ] Guardar con nombre y fecha válidos cierra el modal y limpia el formulario.
-- [ ] Tras Guardar, `/kids` sigue mostrando los 8 niños originales.
-- [ ] El modal tiene `role="dialog"` y `aria-modal`, recibe el foco al abrir y lo devuelve al botón al cerrar.
-- [ ] El fondo no hace scroll mientras el modal está abierto.
-- [ ] `/kids` mantiene el buscador, el contador y las tarjetas sin cambios.
-- [ ] No hay errores en la consola del navegador.
-- [ ] `npx tsc --noEmit`, `npm run lint` y `npm run build` no reportan errores nuevos.
-- [ ] Capturas de `/kids` con el modal abierto y con errores en `.playwright-mcp/`, comparadas contra el mockup.
+- [x] En `/kids`, el botón "Agregar niño" abre el modal sin cambiar la URL.
+- [x] El modal muestra overlay oscurecido y tarjeta de máximo 520px con título "Agregar niño", "Cancelar" y "Guardar".
+- [x] Se ven los cinco campos con las etiquetas y placeholders del mockup.
+- [x] El select SALA muestra las salas existentes y arranca en "Soles".
+- [x] "Cancelar" cierra el modal y deja los campos vacíos al reabrirlo.
+- [x] Esc cierra el modal; clic en el overlay lo cierra; clic dentro de la tarjeta no lo cierra.
+- [x] Guardar con nombre vacío muestra "Ingresá el nombre completo." y no cierra.
+- [x] Guardar con fecha vacía muestra "Ingresá la fecha de nacimiento." y no cierra.
+- [x] Guardar con `31/02/2024` o `2024-01-01` muestra "Ingresá una fecha válida (dd/mm/aaaa)." y no cierra.
+- [x] Guardar con una fecha futura muestra "La fecha no puede ser futura." y no cierra.
+- [x] Editar un campo con error limpia su mensaje.
+- [x] Guardar con nombre y fecha válidos cierra el modal y limpia el formulario.
+- [x] Tras Guardar, `/kids` sigue mostrando los 8 niños originales.
+- [x] El modal tiene `role="dialog"` y `aria-modal`, recibe el foco al abrir y lo devuelve al botón al cerrar.
+- [x] El fondo no hace scroll mientras el modal está abierto.
+- [x] `/kids` mantiene el buscador, el contador y las tarjetas sin cambios.
+- [x] No hay errores en la consola del navegador.
+- [x] `npx tsc --noEmit`, `npm run lint` y `npm run build` no reportan errores nuevos.
+- [x] Capturas de `/kids` con el modal abierto y con errores en `.playwright-mcp/`, comparadas contra el mockup.
 
 ## Decisions
 
