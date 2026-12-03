@@ -1,6 +1,6 @@
 # SPEC 03 — Login y activación de cuenta (`/login` y `/activate-account`)
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-10-28
 > **Objetivo:** Reproducir `login.dc.html` y `activar-cuenta.dc.html` como `/login` y `/activate-account` a pantalla completa, sin selector de rol, con campos vacíos, interacciones locales y submit hacia `/`.
