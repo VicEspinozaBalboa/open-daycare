@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 interface AddChildForm {
@@ -27,8 +27,21 @@ const fieldClassName =
 
 const errorClassName = "mt-1 text-[12.5px] font-bold text-[#D9583C]";
 
+const focusableSelector =
+  'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
+
 function fieldBorderClass(invalid: boolean): string {
   return invalid ? "border-[#D9583C]" : "border-[#EADFD0]";
+}
+
+function createEmptyForm(room: string): AddChildForm {
+  return {
+    name: "",
+    birthDate: "",
+    room,
+    allergies: "",
+    medicalNotes: "",
+  };
 }
 
 function parseBirthDate(value: string): Date | null {
@@ -104,17 +117,79 @@ export default function AddChildModal({
   rooms,
   onClose,
 }: AddChildModalProps) {
-  const [form, setForm] = useState<AddChildForm>({
-    name: "",
-    birthDate: "",
-    room: rooms[0] ?? "",
-    allergies: "",
-    medicalNotes: "",
-  });
+  const defaultRoom = rooms[0] ?? "";
+  const [form, setForm] = useState<AddChildForm>(() =>
+    createEmptyForm(defaultRoom),
+  );
   const [errors, setErrors] = useState<AddChildErrors>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const birthDateRef = useRef<HTMLInputElement>(null);
   const roomRef = useRef<HTMLSelectElement>(null);
+  const dialogRef = useRef<HTMLFormElement>(null);
+
+  const resetAndClose = useCallback(() => {
+    setForm(createEmptyForm(defaultRoom));
+    setErrors({});
+    onClose();
+  }, [defaultRoom, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const scrollContainer = dialogRef.current?.closest(
+      "main",
+    ) as HTMLElement | null;
+    const bodyOverflow = document.body.style.overflow;
+    const containerOverflow = scrollContainer?.style.overflow ?? "";
+
+    document.body.style.overflow = "hidden";
+    if (scrollContainer) {
+      scrollContainer.style.overflow = "hidden";
+    }
+    nameRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      if (scrollContainer) {
+        scrollContainer.style.overflow = containerOverflow;
+      }
+      previouslyFocused?.focus();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        resetAndClose();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        focusableSelector,
+      );
+      if (!focusable || focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, resetAndClose]);
 
   function updateField<K extends keyof AddChildForm>(
     field: K,
@@ -145,28 +220,39 @@ export default function AddChildModal({
       return;
     }
 
-    setErrors({});
-    onClose();
+    resetAndClose();
   }
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[rgba(63,54,46,0.35)] p-[40px_24px]">
+    <div
+      onClick={(event) => {
+        if (event.target === event.currentTarget) resetAndClose();
+      }}
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[rgba(63,54,46,0.35)] p-[40px_24px]"
+    >
       <form
+        ref={dialogRef}
         onSubmit={handleSubmit}
         noValidate
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-child-title"
         className="w-full max-w-[520px] overflow-hidden rounded-[24px] border border-[#ECE0D0] bg-[#FBF4EC] shadow-[0_20px_50px_-24px_rgba(63,54,46,0.35)]"
       >
         <div className="flex items-center justify-between border-b border-[#ECE0D0] p-[20px_26px]">
           <button
             type="button"
-            onClick={onClose}
+            onClick={resetAndClose}
             className="cursor-pointer text-[15px] font-bold text-[#94887B]"
           >
             Cancelar
           </button>
-          <span className="font-display text-[18px] font-semibold text-[#3F362E]">
+          <span
+            id="add-child-title"
+            className="font-display text-[18px] font-semibold text-[#3F362E]"
+          >
             Agregar niño
           </span>
           <button
