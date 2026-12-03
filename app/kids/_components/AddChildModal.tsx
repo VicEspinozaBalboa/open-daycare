@@ -23,7 +23,7 @@ const labelClassName =
   "block text-[12px] font-extrabold tracking-[0.7px] text-[#94887B] mb-2";
 
 const fieldClassName =
-  "w-full p-[13px_16px] rounded-[14px] border-[1.5px] bg-white text-[15px] text-[#3F362E] placeholder:text-[#B6A99B] focus:outline-none";
+  "w-full p-[13px_16px] rounded-[14px] border-[length:1.5px] bg-white text-[15px] text-[#3F362E] placeholder:text-[#B6A99B] focus:outline-none";
 
 const errorClassName = "mt-1 text-[12.5px] font-bold text-[#D9583C]";
 
