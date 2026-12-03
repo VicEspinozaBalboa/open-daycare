@@ -1,5 +1,16 @@
 "use client";
 
+import { useState } from "react";
+import type { FormEvent } from "react";
+
+interface AddChildForm {
+  name: string;
+  birthDate: string;
+  room: string;
+  allergies: string;
+  medicalNotes: string;
+}
+
 interface AddChildModalProps {
   open: boolean;
   rooms: string[];
@@ -35,11 +46,34 @@ export default function AddChildModal({
   rooms,
   onClose,
 }: AddChildModalProps) {
+  const [form, setForm] = useState<AddChildForm>({
+    name: "",
+    birthDate: "",
+    room: rooms[0] ?? "",
+    allergies: "",
+    medicalNotes: "",
+  });
+
+  function updateField<K extends keyof AddChildForm>(
+    field: K,
+    value: AddChildForm[K],
+  ) {
+    setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    onClose();
+  }
+
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-[rgba(63,54,46,0.35)] p-[40px_24px]">
-      <div className="w-full max-w-[520px] overflow-hidden rounded-[24px] border border-[#ECE0D0] bg-[#FBF4EC] shadow-[0_20px_50px_-24px_rgba(63,54,46,0.35)]">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-[520px] overflow-hidden rounded-[24px] border border-[#ECE0D0] bg-[#FBF4EC] shadow-[0_20px_50px_-24px_rgba(63,54,46,0.35)]"
+      >
         <div className="flex items-center justify-between border-b border-[#ECE0D0] p-[20px_26px]">
           <button
             type="button"
@@ -52,8 +86,7 @@ export default function AddChildModal({
             Agregar niño
           </span>
           <button
-            type="button"
-            onClick={onClose}
+            type="submit"
             className="cursor-pointer text-[15px] font-extrabold text-[#D9583C]"
           >
             Guardar
@@ -69,6 +102,8 @@ export default function AddChildModal({
             name="name"
             type="text"
             placeholder="Ej. Martina López"
+            value={form.name}
+            onChange={(event) => updateField("name", event.target.value)}
             className={`${fieldClassName} mb-[18px]`}
           />
 
@@ -82,6 +117,10 @@ export default function AddChildModal({
                 name="birthDate"
                 type="text"
                 placeholder="dd/mm/aaaa"
+                value={form.birthDate}
+                onChange={(event) =>
+                  updateField("birthDate", event.target.value)
+                }
                 className={fieldClassName}
               />
             </div>
@@ -93,7 +132,8 @@ export default function AddChildModal({
                 <select
                   id="add-child-room"
                   name="room"
-                  defaultValue={rooms[0]}
+                  value={form.room}
+                  onChange={(event) => updateField("room", event.target.value)}
                   className={`${fieldClassName} cursor-pointer appearance-none pr-10 font-bold`}
                 >
                   {rooms.map((room) => (
@@ -115,6 +155,8 @@ export default function AddChildModal({
             name="allergies"
             type="text"
             placeholder="Ej. Maní, Lactosa"
+            value={form.allergies}
+            onChange={(event) => updateField("allergies", event.target.value)}
             className={`${fieldClassName} mb-[18px]`}
           />
 
@@ -125,10 +167,14 @@ export default function AddChildModal({
             id="add-child-notes"
             name="medicalNotes"
             placeholder="Indicaciones, medicación, contactos…"
+            value={form.medicalNotes}
+            onChange={(event) =>
+              updateField("medicalNotes", event.target.value)
+            }
             className={`${fieldClassName} min-h-[90px] resize-y leading-[1.5]`}
           />
         </div>
-      </div>
+      </form>
     </div>
   );
 }
