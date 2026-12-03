@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { io } from "next/cache";
 import {
   computeAge,
   formatBirthDate,
@@ -40,22 +40,18 @@ export interface Child {
 
 const CHILDREN_FILE = path.join(process.cwd(), "app/_data/children.json");
 
-// Temporary compatibility export while pages migrate to the async helpers.
-export const children: Child[] = JSON.parse(
-  readFileSync(CHILDREN_FILE, "utf8"),
-) as Child[];
-
 async function readChildrenFile(): Promise<Child[]> {
   const raw = await readFile(CHILDREN_FILE, "utf8");
   return JSON.parse(raw) as Child[];
 }
 
 export async function getChildren(): Promise<Child[]> {
+  await io();
   return readChildrenFile();
 }
 
 export async function getChildById(id: string): Promise<Child | undefined> {
-  const all = await readChildrenFile();
+  const all = await getChildren();
   return all.find((child) => child.id === id);
 }
 

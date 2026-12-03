@@ -2,16 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-
-interface AddChildForm {
-  name: string;
-  birthDate: string;
-  room: string;
-  allergies: string;
-  medicalNotes: string;
-}
-
-type AddChildErrors = Partial<Record<keyof AddChildForm, string>>;
+import {
+  validateChildInput,
+  type AddChildErrors,
+  type AddChildInput,
+} from "@/app/_data/childForm";
+import { addChildAction } from "@/app/_data/children-actions";
 
 interface AddChildModalProps {
   open: boolean;
@@ -34,7 +30,7 @@ function fieldBorderClass(invalid: boolean): string {
   return invalid ? "border-[#D9583C]" : "border-[#EADFD0]";
 }
 
-function createEmptyForm(room: string): AddChildForm {
+function createEmptyForm(room: string): AddChildInput {
   return {
     name: "",
     birthDate: "",
@@ -42,56 +38,6 @@ function createEmptyForm(room: string): AddChildForm {
     allergies: "",
     medicalNotes: "",
   };
-}
-
-function parseBirthDate(value: string): Date | null {
-  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
-  if (!match) return null;
-
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  const date = new Date(year, month - 1, day);
-
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-function validate(form: AddChildForm): AddChildErrors {
-  const errors: AddChildErrors = {};
-
-  if (form.name.trim() === "") {
-    errors.name = "Ingresá el nombre completo.";
-  }
-
-  const birthDate = form.birthDate.trim();
-  if (birthDate === "") {
-    errors.birthDate = "Ingresá la fecha de nacimiento.";
-  } else {
-    const parsed = parseBirthDate(birthDate);
-    if (!parsed) {
-      errors.birthDate = "Ingresá una fecha válida (dd/mm/aaaa).";
-    } else {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (parsed > today) {
-        errors.birthDate = "La fecha no puede ser futura.";
-      }
-    }
-  }
-
-  if (form.room.trim() === "") {
-    errors.room = "Seleccioná una sala.";
-  }
-
-  return errors;
 }
 
 function ChevronIcon() {
@@ -118,10 +64,12 @@ export default function AddChildModal({
   onClose,
 }: AddChildModalProps) {
   const defaultRoom = rooms[0] ?? "";
-  const [form, setForm] = useState<AddChildForm>(() =>
+  const [form, setForm] = useState<AddChildInput>(() =>
     createEmptyForm(defaultRoom),
   );
   const [errors, setErrors] = useState<AddChildErrors>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const birthDateRef = useRef<HTMLInputElement>(null);
   const roomRef = useRef<HTMLSelectElement>(null);
@@ -130,6 +78,8 @@ export default function AddChildModal({
   const resetAndClose = useCallback(() => {
     setForm(createEmptyForm(defaultRoom));
     setErrors({});
+    setFormError(null);
+    setIsSaving(false);
     onClose();
   }, [defaultRoom, onClose]);
 
@@ -191,9 +141,9 @@ export default function AddChildModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, resetAndClose]);
 
-  function updateField<K extends keyof AddChildForm>(
+  function updateField<K extends keyof AddChildInput>(
     field: K,
-    value: AddChildForm[K],
+    value: AddChildInput[K],
   ) {
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => {
@@ -204,23 +154,44 @@ export default function AddChildModal({
     });
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function focusFirstError(nextErrors: AddChildErrors) {
+    if (nextErrors.name) {
+      nameRef.current?.focus();
+    } else if (nextErrors.birthDate) {
+      birthDateRef.current?.focus();
+    } else if (nextErrors.room) {
+      roomRef.current?.focus();
+    }
+  }
 
-    const nextErrors = validate(form);
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSaving) return;
+
+    const nextErrors = validateChildInput(form);
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      if (nextErrors.name) {
-        nameRef.current?.focus();
-      } else if (nextErrors.birthDate) {
-        birthDateRef.current?.focus();
-      } else if (nextErrors.room) {
-        roomRef.current?.focus();
-      }
+      focusFirstError(nextErrors);
       return;
     }
 
-    resetAndClose();
+    setIsSaving(true);
+    setFormError(null);
+
+    try {
+      const result = await addChildAction(form);
+      if (result.ok) {
+        resetAndClose();
+        return;
+      }
+      setErrors(result.errors);
+      setFormError(result.message);
+      focusFirstError(result.errors);
+    } catch {
+      setFormError("No se pudo guardar el niño. Intentá de nuevo.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   if (!open) return null;
@@ -257,13 +228,22 @@ export default function AddChildModal({
           </span>
           <button
             type="submit"
-            className="cursor-pointer text-[15px] font-extrabold text-[#D9583C]"
+            disabled={isSaving}
+            className="cursor-pointer text-[15px] font-extrabold text-[#D9583C] disabled:cursor-wait disabled:opacity-60"
           >
-            Guardar
+            {isSaving ? "Guardando…" : "Guardar"}
           </button>
         </div>
 
         <div className="p-[24px_26px]">
+          {formError ? (
+            <p
+              role="alert"
+              className="mb-[16px] rounded-[12px] bg-[#FBDAD6] px-4 py-3 text-[13px] font-bold text-[#C5413A]"
+            >
+              {formError}
+            </p>
+          ) : null}
           <div className="mb-[18px]">
             <label htmlFor="add-child-name" className={labelClassName}>
               NOMBRE COMPLETO
