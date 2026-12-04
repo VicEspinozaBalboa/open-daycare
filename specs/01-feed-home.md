@@ -20,7 +20,7 @@
 **Out of scope (para futuras specs):**
 
 - Autenticación/login real y cierre de sesión funcional.
-- Base de datos o cualquier persistencia.
+- Base de datos o cualquier persistencia
 - Resto de pantallas: niños, avisos, mi cuenta, crear publicación, detalle de publicación, foto.
 - Interacciones funcionales (like, comentar, editar, compartir).
 - Responsive / móvil: fidelidad solo de escritorio como el mockup.
