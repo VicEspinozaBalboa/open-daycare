@@ -1,9 +1,8 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AppShell from "@/app/_components/AppShell";
 import { getChildById, getChildren } from "@/app/_data/children";
-import type { ChildParent, ParentStatus } from "@/app/_data/children";
+import type { Child, ChildParent, ParentStatus } from "@/app/_data/children";
 
 export const instant = false;
 
@@ -134,13 +133,7 @@ function ParentRow({ parent }: { parent: ChildParent }) {
   );
 }
 
-async function ChildProfileContent({ id }: { id: string }) {
-  const child = await getChildById(id);
-
-  if (!child) {
-    notFound();
-  }
-
+function ChildProfile({ child }: { child: Child }) {
   return (
     <div className="flex gap-[26px] items-start flex-wrap">
       <div className="flex-1 min-w-[300px] flex flex-col gap-[18px]">
@@ -242,33 +235,10 @@ async function ChildProfileContent({ id }: { id: string }) {
   );
 }
 
-function ProfileFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="flex gap-[26px] items-start flex-wrap animate-pulse"
-    >
-      <div className="flex-1 min-w-[300px] flex flex-col gap-[18px]">
-        <div className="flex items-center gap-[18px]">
-          <div className="w-[84px] h-[84px] rounded-full bg-[#EDE2D2] flex-none" />
-          <div className="flex-1 flex flex-col gap-3">
-            <div className="h-7 w-52 rounded-lg bg-[#EDE2D2]" />
-            <div className="h-4 w-32 rounded bg-[#EDE2D2]" />
-          </div>
-        </div>
-        <div className="h-[88px] rounded-2xl bg-[#EDE2D2]" />
-        <div className="h-[150px] rounded-2xl bg-[#EDE2D2]" />
-      </div>
-      <div className="w-[300px] flex-none flex flex-col gap-[14px]">
-        <div className="h-[48px] rounded-[14px] bg-[#EDE2D2]" />
-        <div className="h-[160px] rounded-2xl bg-[#EDE2D2]" />
-      </div>
-    </div>
-  );
-}
-
 export default async function ChildProfilePage(props: PageProps<"/kids/[id]">) {
   const { id } = await props.params;
+  const child = await getChildById(id);
+  if (!child) notFound();
 
   return (
     <AppShell active="kids">
@@ -281,9 +251,7 @@ export default async function ChildProfilePage(props: PageProps<"/kids/[id]">) {
           Volver a Niños
         </Link>
 
-        <Suspense fallback={<ProfileFallback />}>
-          <ChildProfileContent id={id} />
-        </Suspense>
+        <ChildProfile child={child} />
       </div>
     </AppShell>
   );
